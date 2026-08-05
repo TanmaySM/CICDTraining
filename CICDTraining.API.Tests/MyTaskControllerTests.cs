@@ -3,7 +3,7 @@ using CICDTraining.API.Models;
 using CICDTraining.API.Stores;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CICDTraining.API.Test;
+namespace CICDTraining.API.Tests;
 
 public class MyTaskControllerTests
 {

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace CICDTraining.API.Test;
+namespace CICDTraining.API.Tests;
 
 public class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
 {
