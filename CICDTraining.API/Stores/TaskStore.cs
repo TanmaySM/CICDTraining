@@ -22,6 +22,10 @@ namespace CICDTraining.API.Stores
             return task;
         }
 
+        /// <summary>
+        /// Returns all tasks in the store.
+        /// </summary>
+        /// <returns></returns>
         public IReadOnlyCollection<Models.MyTask> GetAllTasks()
         {
             return _tasks.Values.ToArray();
