@@ -1,0 +1,20 @@
+@CICDTraining.API_HostAddress = http://localhost:5062
+
+GET {{CICDTraining.API_HostAddress}}/MyTask/
+Accept: application/json
+
+###
+
+GET {{CICDTraining.API_HostAddress}}/MyTask/6e97d3e0-acf2-4215-86ed-e0d4f9fc3091
+Accept: application/json
+
+###
+
+POST {{CICDTraining.API_HostAddress}}/MyTask/
+Accept: application/json
+Content-Type: application/json
+{
+  "TaskName": "Task 2",
+  "DueDate": "2027-11-01",
+  "IsDone": false
+}

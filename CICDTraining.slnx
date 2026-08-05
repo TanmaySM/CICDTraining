@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CICDTraining.API.Test/CICDTraining.API.Test.csproj" />
+  <Project Path="CICDTraining.API/CICDTraining.API.csproj" />
+</Solution>
