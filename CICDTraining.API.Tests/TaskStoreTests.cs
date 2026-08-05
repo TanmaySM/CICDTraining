@@ -1,4 +1,4 @@
-﻿namespace CICDTraining.API.Test
+﻿namespace CICDTraining.API.Tests
 {
     public class TaskStoreTests
     {
@@ -6,7 +6,7 @@
         public void VerifyGetAllTasksReturnsEmptyList()
         {
             // Arrange
-            var taskStore = new CICDTraining.API.Stores.TaskStore();
+            var taskStore = new Stores.TaskStore();
 
             // Act
             var tasks = taskStore.GetAllTasks();
@@ -19,8 +19,8 @@
         public void VerifyAddTaskAddsTask()
         {
             // Arrange
-            var taskStore = new CICDTraining.API.Stores.TaskStore();
-            var task = new CICDTraining.API.Models.MyTask
+            var taskStore = new Stores.TaskStore();
+            var task = new Models.MyTask
             {
                 TaskName = "Test Task",
                 DueDate = DateTime.UtcNow.AddDays(1),
@@ -40,8 +40,8 @@
         public void VerifyRemoveTaskRemovesTask()
         {
             // Arrange
-            var taskStore = new CICDTraining.API.Stores.TaskStore();
-            var task = new CICDTraining.API.Models.MyTask
+            var taskStore = new Stores.TaskStore();
+            var task = new Models.MyTask
             {
                 TaskName = "Test Task",
                 DueDate = DateTime.UtcNow.AddDays(1),
@@ -59,10 +59,10 @@
         [Fact]
         public void VerifyAddTaskRejectsDuplicateId()
         {
-            var taskStore = new CICDTraining.API.Stores.TaskStore();
+            var taskStore = new Stores.TaskStore();
             var taskId = Guid.NewGuid();
-            var firstTask = new CICDTraining.API.Models.MyTask { TaskId = taskId, TaskName = "First Task" };
-            var duplicateTask = new CICDTraining.API.Models.MyTask { TaskId = taskId, TaskName = "Duplicate Task" };
+            var firstTask = new Models.MyTask { TaskId = taskId, TaskName = "First Task" };
+            var duplicateTask = new Models.MyTask { TaskId = taskId, TaskName = "Duplicate Task" };
 
             var firstAdded = taskStore.TryAddTask(firstTask);
             var duplicateAdded = taskStore.TryAddTask(duplicateTask);
