@@ -25,10 +25,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -49,7 +49,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: test-results
           path: TestResults/
@@ -64,10 +64,14 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Build container image
-        run: docker build --tag cicdtraining-api:${{ github.sha }} .
+        run: >-
+          docker build
+          --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}"
+          --tag cicdtraining-api:${{ github.sha }}
+          .
 
       - name: Start container
         run: >-
@@ -98,6 +102,57 @@ jobs:
         if: failure()
         run: docker logs cicdtraining-api || true
 
+      - name: Save verified container image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save cicdtraining-api:${{ github.sha }} | gzip > cicdtraining-api.tar.gz
+
+      - name: Upload verified container image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v6
+        with:
+          name: verified-container-${{ github.sha }}
+          path: cicdtraining-api.tar.gz
+          compression-level: 0
+          retention-days: 1
+
       - name: Stop container
         if: always()
         run: docker rm --force cicdtraining-api || true
+
+  publish-container:
+    name: Publish container
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build-container
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download verified container image
+        uses: actions/download-artifact@v8
+        with:
+          name: verified-container-${{ github.sha }}
+
+      - name: Load verified container image
+        run: gunzip --stdout cicdtraining-api.tar.gz | docker load
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+      - name: Tag and publish container image
+        shell: bash
+        run: |
+          image_name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cicdtraining-api"
+          source_image="cicdtraining-api:${GITHUB_SHA}"
+
+          docker tag "$source_image" "$image_name:${GITHUB_SHA}"
+          docker tag "$source_image" "$image_name:latest"
+          docker push "$image_name:${GITHUB_SHA}"
+          docker push "$image_name:latest"
+
+          echo "Published $image_name:${GITHUB_SHA}"
+          echo "Published $image_name:latest"
