@@ -137,9 +137,22 @@ Checkout -> Install .NET 10 -> Restore -> Release build -> Tests and coverage ->
                                                                     |
                                                                     v
                                               Build container -> Run -> Probe /health
+                                                                    |
+                                                       main push only
+                                                                    v
+                                                            Publish to GHCR
 ```
 
 Test results and coverage are uploaded as the `test-results` workflow artifact and retained for seven days. The workflow has read-only repository permissions, a ten-minute job timeout, and cancels an obsolete run when a newer commit is pushed for the same branch or pull request.
+
+For a pull request, CI builds and smoke-tests the image without publishing it. After a merge pushes a commit to `main`, the exact smoke-tested image is published to GitHub Container Registry with immutable commit-SHA and convenience `latest` tags:
+
+```text
+ghcr.io/tanmaysm/cicdtraining-api:<commit-sha>
+ghcr.io/tanmaysm/cicdtraining-api:latest
+```
+
+Only the main-only publishing job receives `packages: write` permission. It authenticates with the short-lived repository `GITHUB_TOKEN`; no personal access token or registry password is required.
 
 ## Development workflow
 
@@ -179,6 +192,6 @@ git branch -d feature/short-description
 - [x] Build and run a multi-stage, non-root container
 - [x] Add Docker Compose for repeatable local execution
 - [x] Build and smoke-test the container image in GitHub Actions
-- [ ] Publish the image to a container registry
+- [x] Publish the verified image to GitHub Container Registry after merge
 - [ ] Deploy automatically to a free staging service
 - [ ] Add a post-deployment smoke test and rollback exercise
