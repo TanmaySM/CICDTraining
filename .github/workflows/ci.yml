@@ -55,3 +55,43 @@ jobs:
           path: TestResults/
           if-no-files-found: warn
           retention-days: 7
+
+  build-container:
+    name: Build and smoke-test container
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build container image
+        run: docker build --tag cicdtraining-api:${{ github.sha }} .
+
+      - name: Start container
+        run: >-
+          docker run
+          --detach
+          --name cicdtraining-api
+          --publish 8080:8080
+          cicdtraining-api:${{ github.sha }}
+
+      - name: Smoke-test health endpoint
+        run: >-
+          curl
+          --fail
+          --show-error
+          --silent
+          --retry 10
+          --retry-connrefused
+          --retry-delay 1
+          http://localhost:8080/health
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs cicdtraining-api || true
+
+      - name: Stop container
+        if: always()
+        run: docker rm --force cicdtraining-api || true
