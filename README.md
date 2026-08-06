@@ -134,6 +134,9 @@ The pipeline performs these stages:
 
 ```text
 Checkout -> Install .NET 10 -> Restore -> Release build -> Tests and coverage -> Upload results
+                                                                    |
+                                                                    v
+                                              Build container -> Run -> Probe /health
 ```
 
 Test results and coverage are uploaded as the `test-results` workflow artifact and retained for seven days. The workflow has read-only repository permissions, a ten-minute job timeout, and cancels an obsolete run when a newer commit is pushed for the same branch or pull request.
@@ -175,7 +178,7 @@ git branch -d feature/short-description
 - [x] Protect `main` with a required CI check
 - [x] Build and run a multi-stage, non-root container
 - [x] Add Docker Compose for repeatable local execution
-- [ ] Build the container image in GitHub Actions
+- [x] Build and smoke-test the container image in GitHub Actions
 - [ ] Publish the image to a container registry
 - [ ] Deploy automatically to a free staging service
 - [ ] Add a post-deployment smoke test and rollback exercise
