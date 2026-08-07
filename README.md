@@ -187,6 +187,18 @@ git pull
 git branch -d feature/short-description
 ```
 
+## Roll back staging
+
+Every successful main build publishes an immutable commit-SHA image. To restore an earlier version:
+
+1. Open the repository's **Actions** page.
+2. Select **Roll back staging**.
+3. Select **Run workflow**.
+4. Enter the full 40-character SHA tag of a previously published image.
+5. Run the workflow from the default branch.
+
+The workflow validates the tag, asks Render to deploy that image, waits until `/version` reports the requested SHA, and then checks `/health`. A rollback does not rebuild the application and does not change Git history. A later successful main deployment will move staging forward again.
+
 ## CI/CD training progress
 
 - [x] Create the API and test projects
@@ -201,4 +213,5 @@ git branch -d feature/short-description
 - [x] Publish the verified image to GitHub Container Registry after merge
 - [x] Deploy automatically to a free Render staging service
 - [x] Verify the deployed SHA and smoke-test staging health
-- [ ] Practice rollback to an earlier immutable image
+- [x] Add a manually triggered, verified staging rollback workflow
+- [ ] Practice rolling back and then rolling forward to the latest image
