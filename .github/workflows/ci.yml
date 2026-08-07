@@ -69,7 +69,9 @@ jobs:
       - name: Build container image
         run: >-
           docker build
+          --build-arg "APP_VERSION=${{ github.sha }}"
           --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}"
+          --label "org.opencontainers.image.description=CICDTraining API container image"
           --tag cicdtraining-api:${{ github.sha }}
           .
 
@@ -156,3 +158,61 @@ jobs:
 
           echo "Published $image_name:${GITHUB_SHA}"
           echo "Published $image_name:latest"
+
+  deploy-staging:
+    name: Deploy staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: publish-container
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Trigger Render deployment
+        shell: bash
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          image_url="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cicdtraining-api:${GITHUB_SHA}"
+          status_code=$(curl --silent --show-error \
+            --output render-response.json \
+            --write-out "%{http_code}" \
+            --get \
+            --data-urlencode "imgURL=${image_url}" \
+            "$RENDER_DEPLOY_HOOK_URL")
+
+          cat render-response.json
+
+          if [[ "$status_code" != "200" && "$status_code" != "202" ]]; then
+            echo "::error::Render rejected the deployment with HTTP ${status_code}."
+            exit 1
+          fi
+
+      - name: Wait for exact version in staging
+        shell: bash
+        env:
+          RENDER_SERVICE_URL: ${{ secrets.RENDER_SERVICE_URL }}
+        run: |
+          base_url="${RENDER_SERVICE_URL%/}"
+
+          for attempt in {1..35}; do
+            deployed_version=$(curl --fail --silent --max-time 5 "$base_url/version" \
+              | jq --raw-output '.version // empty' 2>/dev/null || true)
+
+            if [[ "$deployed_version" == "$GITHUB_SHA" ]]; then
+              echo "Staging is running commit $GITHUB_SHA."
+              exit 0
+            fi
+
+            echo "Attempt ${attempt}/35: staging version is '${deployed_version:-unavailable}'; waiting 10 seconds..."
+            sleep 10
+          done
+
+          echo "::error::Staging did not reach commit $GITHUB_SHA within the deployment timeout."
+          exit 1
+
+      - name: Smoke-test staging health endpoint
+        env:
+          RENDER_SERVICE_URL: ${{ secrets.RENDER_SERVICE_URL }}
+        run: curl --fail --show-error --silent "${RENDER_SERVICE_URL%/}/health"

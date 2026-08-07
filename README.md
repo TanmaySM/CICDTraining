@@ -31,6 +31,7 @@ The application stores tasks in memory, provides a health endpoint, has unit and
 | Method | Endpoint | Result |
 |---|---|---|
 | `GET` | `/health` | Application health status |
+| `GET` | `/version` | Version embedded in the running image |
 | `GET` | `/MyTask` | All tasks |
 | `GET` | `/MyTask/{taskId}` | One task or `404 Not Found` |
 | `POST` | `/MyTask` | Creates a task or returns `409 Conflict` for a duplicate ID |
@@ -141,6 +142,9 @@ Checkout -> Install .NET 10 -> Restore -> Release build -> Tests and coverage ->
                                                        main push only
                                                                     v
                                                             Publish to GHCR
+                                                                    |
+                                                                    v
+                                              Deploy staging -> Verify SHA -> Probe /health
 ```
 
 Test results and coverage are uploaded as the `test-results` workflow artifact and retained for seven days. The workflow has read-only repository permissions, a ten-minute job timeout, and cancels an obsolete run when a newer commit is pushed for the same branch or pull request.
@@ -153,6 +157,8 @@ ghcr.io/tanmaysm/cicdtraining-api:latest
 ```
 
 Only the main-only publishing job receives `packages: write` permission. It authenticates with the short-lived repository `GITHUB_TOKEN`; no personal access token or registry password is required.
+
+After publishing, the release job triggers the Render deploy hook with the immutable commit-SHA image tag. It waits until staging's `/version` endpoint reports that exact SHA before checking `/health`. The Render deploy hook and public service URL are stored as the `RENDER_DEPLOY_HOOK_URL` and `RENDER_SERVICE_URL` repository secrets.
 
 ## Development workflow
 
@@ -193,5 +199,6 @@ git branch -d feature/short-description
 - [x] Add Docker Compose for repeatable local execution
 - [x] Build and smoke-test the container image in GitHub Actions
 - [x] Publish the verified image to GitHub Container Registry after merge
-- [ ] Deploy automatically to a free staging service
-- [ ] Add a post-deployment smoke test and rollback exercise
+- [x] Deploy automatically to a free Render staging service
+- [x] Verify the deployed SHA and smoke-test staging health
+- [ ] Practice rollback to an earlier immutable image

@@ -20,6 +20,8 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecks("/health");
+app.MapGet("/version", (IConfiguration configuration) =>
+    Results.Ok(new { version = configuration["APP_VERSION"] ?? "local" }));
 
 app.Run();
 
