@@ -11,7 +11,10 @@ RUN dotnet publish --configuration Release --no-restore --output /app/publish /p
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
+ARG APP_VERSION=local
+
 ENV ASPNETCORE_HTTP_PORTS=8080
+ENV APP_VERSION=$APP_VERSION
 EXPOSE 8080
 
 COPY --from=build /app/publish .

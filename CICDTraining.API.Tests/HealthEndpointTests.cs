@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
@@ -27,4 +28,16 @@ public class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    [Fact]
+    public async Task VersionReturnsLocalVersionOutsideContainerBuild()
+    {
+        var response = await _client.GetAsync("/version");
+        var payload = await response.Content.ReadFromJsonAsync<VersionResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("local", payload?.Version);
+    }
+
+    private sealed record VersionResponse(string Version);
 }
